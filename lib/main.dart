@@ -1,111 +1,94 @@
-import 'package:flutter/material.dart';
+void main() {
+  // Data mahasiswa (minimal 5 orang)
+  List<Map<String, dynamic>> dataMahasiswa = [
+    {
+      'nama': 'Budi Santoso',
+      'nilai': [85, 90, 78, 92, 88],
+      'absensi': 1,
+    },
+    {
+      'nama': 'Siti Rahayu',
+      'nilai': [55, 60, 58, 52, 45],
+      'absensi': 2,
+    },
+    {
+      'nama': 'Andi Pratama',
+      'nilai': [70, 75, 80, 68, 72],
+      'absensi': 0,
+    },
+    {
+      'nama': 'Dewi Lestari',
+      'nilai': [80, 85, 60, 65, 70],
+      'absensi': 4, // Tidak lulus karena absensi > 3
+    },
+    {
+      'nama': 'Eko Wijaya',
+      'nilai': [40, 50, 45, 38, 42],
+      'absensi': 1,
+    },
+  ];
 
-void main() => runApp(const MyApp());
+  print('=== LAPORAN NILAI MAHASISWA ===\n');
 
-class MyApp extends StatelessWidget {
-  const MyApp({super.key});
+  List<double> semuaRataRata = [];
+  int nilaiTertinggi = dataMahasiswa.first['nilai'][0];
+  int nilaiTerendah = dataMahasiswa.first['nilai'][0];
 
-  @override
-  Widget build(BuildContext context) => const MaterialApp(
-        debugShowCheckedModeBanner: false,
-        home: TaskListPage(),
-      );
+  for (var mhs in dataMahasiswa) {
+    String nama = mhs['nama'];
+    List<int> nilai = mhs['nilai'];
+    int absensi = mhs['absensi'];
+
+    // Menghitung statistik individual
+    double rataRata = hitungRataRata(nilai);
+    String grade = tentukanGrade(rataRata);
+    bool isLulus = cekKelulusan(rataRata: rataRata, absensi: absensi);
+
+    semuaRataRata.add(rataRata);
+
+    // Mencari nilai tertinggi dan terendah dari seluruh data ujian
+    for (int n in nilai) {
+      if (n > nilaiTertinggi) nilaiTertinggi = n;
+      if (n < nilaiTerendah) nilaiTerendah = n;
+    }
+
+    // Menampilkan laporan mahasiswa
+    print('Nama       : $nama');
+    print('Nilai      : $nilai');
+    print('Rata-rata  : ${rataRata.toStringAsFixed(1)}');
+    print('Grade      : $grade');
+    print('Status     : ${isLulus ? "LULUS" : "TIDAK LULUS"}');
+    print('');
+  }
+
+  // Hitung rata-rata kelas
+  double totalRataRataKelas =
+      semuaRataRata.reduce((a, b) => a + b) / semuaRataRata.length;
+
+  // Menampilkan statistik kelas
+  print('=== STATISTIK KELAS ===');
+  print('Nilai Tertinggi : $nilaiTertinggi');
+  print('Nilai Terendah  : $nilaiTerendah');
+  print('Rata-rata Kelas : ${totalRataRataKelas.toStringAsFixed(1)}');
 }
 
-// ── CLASS — cetak biru data satu tugas ───────────────────
-class Task {
-  final String judul;
-  final String kategori;
-  final bool selesai;
-  final int prioritas; // 1 = rendah, 2 = sedang, 3 = tinggi
+// 1. Fungsi Menghitung Rata-Rata
+double hitungRataRata(List<int> nilai) {
+  if (nilai.isEmpty) return 0.0;
+  int total = nilai.reduce((a, b) => a + b);
+  return total / nilai.length;
+}
 
-  // Constructor BIASA
-  Task({
-    required this.judul,
-    required this.kategori,
-    this.selesai = false,
-    this.prioritas = 1,
-  });
+// 2. Fungsi Menentukan Grade
+String tentukanGrade(double rataRata) {
+  if (rataRata >= 85) return 'A';
+  if (rataRata >= 75) return 'B';
+  if (rataRata >= 65) return 'C';
+  if (rataRata >= 50) return 'D';
+  return 'E';
+}
 
-  // NAMED CONSTRUCTOR — variasi pembuatan object
-  Task.penting(String judul)
-      : judul = judul,
-        kategori = 'Penting',
-        selesai = false,
-        prioritas = 3;
-
-  // FACTORY CONSTRUCTOR — biasa dipakai untuk parsing dari JSON/API
-  factory Task.dariMap(Map<String, dynamic> map) {
-    return Task(
-      judul: map['judul'],
-      kategori: map['kategori'],
-      selesai: map['selesai'] ?? false,
-      prioritas: map['prioritas'] ?? 1,
-    );
-  }
-
-  // Method biasa — logika terkait object ini
-  String get labelPrioritas {
-    switch (prioritas) {
-      case 3:
-        return 'Tinggi';
-      case 2:
-        return 'Sedang';
-      default:
-        return 'Rendah';
-    }
-  }
-} // <-- Kurung kurawal penutup class Task (Sebelumnya tidak ada)
-
-class TaskListPage extends StatelessWidget {
-  const TaskListPage({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    // Membuat OBJECT dari class Task dengan 3 cara constructor berbeda
-    final List<Task> daftarTugas = [
-      Task(
-        judul: 'Kerjakan Laporan', 
-        kategori: 'Kuliah', 
-        prioritas: 2,
-      ),
-      Task.penting('Bayar UKT'), // named constructor
-      Task.dariMap({ // factory constructor — seolah dari API
-        'judul': 'Revisi Skripsi',
-        'kategori': 'Tugas Akhir',
-        'prioritas': 3,
-      }),
-      Task(
-        judul: 'Beli Bahan Praktikum', 
-        kategori: 'Kuliah',
-      ),
-    ];
-
-    return Scaffold(
-      appBar: AppBar(
-        title: const Text('Daftar Tugas (Studi Kasus Class)'),
-      ),
-      body: ListView.builder(
-        itemCount: daftarTugas.length,
-        itemBuilder: (context, index) {
-          final task = daftarTugas[index]; // ambil SATU object Task
-          return Card(
-            margin: const EdgeInsets.symmetric(
-              horizontal: 12, 
-              vertical: 6,
-            ),
-            child: ListTile(
-              title: Text(task.judul), // akses PROPERTI object
-              subtitle: Text(
-                '${task.kategori} • Prioritas: ${task.labelPrioritas}',
-              ),
-              trailing: task.selesai
-                  ? const Icon(Icons.check_circle, color: Color.fromARGB(248, 249, 97, 208))
-                  : const Icon(Icons.radio_button_unchecked),
-            ),
-          );
-        },
-      ),
-    );
-  }
+// 3. Fungsi Cek Kelulusan (Named Parameters)
+bool cekKelulusan({required double rataRata, required int absensi}) {
+  return rataRata >= 60 && absensi <= 3;
 }
